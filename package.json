@@ -1,0 +1,34 @@
+{
+  "name": "repospect",
+  "version": "0.1.0",
+  "description": "Generate a self-contained HTML tour of a repository — run `repospect`, get a page opened in your browser.",
+  "type": "module",
+  "bin": {
+    "repospect": "bin/repospect.js"
+  },
+  "exports": {
+    "./analyze": "./src/analyze.js",
+    "./render": "./src/render.js",
+    "./generate": "./src/generate.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "keywords": [
+    "codebase",
+    "onboarding",
+    "documentation",
+    "explain",
+    "repo",
+    "tour",
+    "cli"
+  ],
+  "license": "Unlicense",
+  "engines": {
+    "node": ">=18"
+  }
+}
