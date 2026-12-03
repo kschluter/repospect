@@ -71,3 +71,15 @@ never at this one. When you add analysis, add a fixture test beside it.
 - README.md is the npm package page. Keep maintainer-only notes out of it —
   if a section wouldn't make sense to a stranger installing the package, it
   belongs here in AGENTS.md, not in the README.
+
+## Releasing (the whole procedure)
+
+```sh
+npm version patch        # or minor / major — bumps package.json, commits, tags vX.Y.Z
+git push --follow-tags
+npm publish              # stages the release; approve it on npmjs.com if asked
+```
+
+`prepublishOnly` runs the test suite, so `npm publish` fails rather than
+shipping red. Never hand-edit `version`, never force-publish or unpublish —
+fix forward with the next version.
