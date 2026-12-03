@@ -6,6 +6,10 @@ import { LANGUAGES, FILENAME_LANGUAGES, IGNORED_DIRS, KEY_FILENAMES } from './la
 const MAX_FILE_BYTES = 1024 * 1024;      // read at most 1 MB of any file
 const MAX_LINE_COUNT_BYTES = 512 * 1024; // only count lines in files below this
 const MAX_README_BYTES = 256 * 1024;
+const MAX_SOURCE_FILE_BYTES = 32 * 1024;
+const MAX_SOURCE_CANDIDATE_BYTES = 2 * 1024 * 1024;
+const MAX_SOURCE_TOTAL_BYTES = 1024 * 1024;
+const MAX_SOURCE_FILES = 400;
 
 function languageFor(rel) {
   const base = path.basename(rel).toLowerCase();
@@ -211,7 +215,34 @@ export function findReadme(root) {
   return null;
 }
 
-export function analyze(root) {
+function sourcePriority(rel) {
+  const base = path.basename(rel).toLowerCase();
+  if (KEY_FILENAMES.has(base) || /^(readme|licen[cs]e)/.test(base)) return 0;
+  if (languageFor(rel)) return 1;
+  return 2;
+}
+
+// A bounded, text-only snapshot for the page's local chat tools. Never runs
+// analyzed code; skips binaries and ignored dirs (already excluded by walk).
+function collectSource(root, files) {
+  const picked = [];
+  let total = 0;
+  const candidates = files
+    .filter((f) => f.size > 0 && f.size <= MAX_SOURCE_CANDIDATE_BYTES)
+    .sort((a, b) => sourcePriority(a.path) - sourcePriority(b.path) || a.size - b.size || a.path.localeCompare(b.path));
+  for (const f of candidates) {
+    if (picked.length >= MAX_SOURCE_FILES || total >= MAX_SOURCE_TOTAL_BYTES) break;
+    const raw = readSmall(path.join(root, f.path), MAX_SOURCE_FILE_BYTES);
+    if (raw == null || raw.includes('\0')) continue;
+    const content = raw.replace(/\r\n/g, '\n').trimEnd();
+    if (!content) continue;
+    picked.push({ path: f.path, content, truncated: f.size > raw.length });
+    total += content.length;
+  }
+  return picked;
+}
+
+export function analyze(root, { includeSource = true } = {}) {
   const absRoot = path.resolve(root);
   const files = walk(absRoot);
 
@@ -295,6 +326,7 @@ export function analyze(root) {
     manifests,
     readme,
     git,
+    source: includeSource ? collectSource(absRoot, files) : [],
     files: files.map((f) => ({ path: f.path, size: f.size })).sort((a, b) => a.path.localeCompare(b.path)),
   };
 }

@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
  * Best-effort: returns false if no opener could be spawned; never throws.
  */
 export function openInBrowser(target) {
-  const url = pathToFileURL(target).href;
+  const url = /^https?:\/\//i.test(target) ? target : pathToFileURL(target).href;
   let cmd, args;
   if (process.platform === 'darwin') {
     cmd = 'open';

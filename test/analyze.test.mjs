@@ -7,6 +7,7 @@ import { analyze } from '../src/analyze.js';
 import { renderHtml } from '../src/render.js';
 import { generate } from '../src/generate.js';
 import { renderMarkdown } from '../src/markdown.js';
+import { serveHtml, portForPath } from '../src/serve.js';
 
 let fixture;
 
@@ -50,6 +51,17 @@ test('analyze detects languages and manifests', () => {
   assert.ok(a.totals.lines > 0);
 });
 
+test('analyze embeds a bounded text snapshot for chat tools', () => {
+  const a = analyze(fixture);
+  const paths = a.source.map((f) => f.path);
+  assert.ok(paths.includes('src/index.ts'));
+  assert.ok(paths.includes('README.md'));
+  assert.ok(!paths.some((p) => p.startsWith('node_modules/')));
+  assert.ok(a.source.every((f) => f.content.length <= 32 * 1024));
+  assert.ok(a.source.reduce((n, f) => n + f.content.length, 0) <= 1024 * 1024);
+  assert.equal(analyze(fixture, { includeSource: false }).source.length, 0);
+});
+
 test('render escapes HTML from the analyzed repo', () => {
   const a = analyze(fixture);
   const html = renderHtml(a);
@@ -75,6 +87,57 @@ test('generate writes a self-contained index.html to a temp dir by default', () 
   assert.equal(path.basename(dest), 'index.html');
   assert.ok(dest.startsWith(os.tmpdir()), 'default output goes to the OS temp dir, not the analyzed repo');
   assert.ok(!dest.startsWith(fixture), 'default output must not write into the analyzed repo');
+});
+
+test('chat tab and panel ship hidden until a local Ollama server answers', () => {
+  const html = renderHtml(analyze(fixture));
+  assert.match(html, /id="chat-tab"[^>]*hidden/);
+  assert.match(html, /id="chat" class="panel" hidden/);
+  assert.match(html, /localhost:11434/);
+  assert.match(html, /id="chat-context" type="application\/json"/);
+  assert.match(html, /id="chat-blocked"[^>]*hidden/);
+  assert.ok(!html.includes('<its>'), 'repo text in the chat context must be escaped too');
+});
+
+test('chat context round-trips repo text through JSON escapes', () => {
+  const html = renderHtml(analyze(fixture));
+  const m = html.match(/<script id="chat-context" type="application\/json">([\s\S]*?)<\/script>/);
+  assert.ok(m, 'chat context script is present');
+  const ctx = JSON.parse(m[1]);
+  assert.equal(ctx.name, 'fixture-app');
+  assert.match(ctx.prompt, /A fixture project & <its> test/);
+  assert.match(ctx.prompt, /fixture-app/);
+  assert.match(ctx.prompt, /src\/index\.ts/);
+  assert.match(ctx.prompt, /list_files, read_file and search/);
+  assert.match(ctx.files['src/index.ts'], /export const x/);
+});
+
+test('nav offset follows the measured sticky header height', () => {
+  const html = renderHtml(analyze(fixture));
+  assert.match(html, /--header-h:/);
+  assert.match(html, /scroll-margin-top: calc\(var\(--header-h\)/);
+  assert.match(html, /setProperty\('--header-h'/);
+});
+
+test('serveHtml serves the page from a localhost origin', async () => {
+  assert.equal(portForPath('/some/repo'), portForPath('/some/repo'));
+  const { dest } = generate(fixture);
+  const { server, url } = await serveHtml(dest, 0);
+  try {
+    assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/$/);
+    const res = await fetch(url);
+    assert.equal(res.status, 200);
+    assert.match(await res.text(), /fixture-app/);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('embedded browser scripts parse', () => {
+  const html = renderHtml(analyze(fixture));
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  assert.ok(scripts.length >= 1);
+  for (const js of scripts) assert.doesNotThrow(() => new Function(js));
 });
 
 test('generated page is a self-contained index.html', () => {

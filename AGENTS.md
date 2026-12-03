@@ -59,6 +59,14 @@ npm test        # node --test test/
 Tests build fixtures in `os.tmpdir()` — never point them at a real repo, and
 never at this one. When you add analysis, add a fixture test beside it.
 
+## Git
+
+No commits and no destructive git operations — no `reset`, `revert`, `checkout --`,
+`restore`, `stash`, `clean`, `gc`, branch deletion, forced push, or history rewrites —
+without the user's explicit permission in this conversation. "Ship it" is not
+permission. Leave the working tree dirty and report what changed; the user decides
+when and what to commit.
+
 ## Naming / publishing
 
 - npm name `repospect`; binary `repospect`. Published as `repospect@0.1.0` (2026-12-02).

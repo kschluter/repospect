@@ -10,12 +10,12 @@ import { renderHtml } from './render.js';
  * OS temp dir (nothing is written into the analyzed repo); `outDir` writes
  * there instead. Returns the output path.
  */
-export function generate(targetDir, { outDir } = {}) {
+export function generate(targetDir, { outDir, includeSource = true } = {}) {
   const absRoot = path.resolve(targetDir);
   if (!fs.existsSync(absRoot) || !fs.statSync(absRoot).isDirectory()) {
     throw new Error(`Not a directory: ${absRoot}`);
   }
-  const analysis = analyze(absRoot);
+  const analysis = analyze(absRoot, { includeSource });
   const html = renderHtml(analysis);
   const destDir = outDir
     ? path.resolve(outDir)
