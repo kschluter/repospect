@@ -1,6 +1,6 @@
 {
   "name": "repospect",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Generate a self-contained HTML tour of a repository — run `repospect`, get a page opened in your browser.",
   "type": "module",
   "bin": {

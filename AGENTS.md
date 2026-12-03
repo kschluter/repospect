@@ -61,9 +61,13 @@ never at this one. When you add analysis, add a fixture test beside it.
 
 ## Naming / publishing
 
-- npm name `repospect`; binary `repospect`. Both are unregistered as of 2026-12-02
-  (`registry.npmjs.org/repospect` → 404); re-check before any publish, and don't
-  rename to something else — the name is the one the CLI, the page and the docs use.
+- npm name `repospect`; binary `repospect`. Published as `repospect@0.1.0` (2026-12-02).
+  The name is ours now — don't rename.
 - Publishing is a deliberate act by the owner, not something to do on your own.
 - Before any publish: bump `version`, keep `files` narrow, confirm
-  `npm pack --dry-run` contents.
+  `npm pack --dry-run` contents. Publishing to npm goes through npm's staged
+  release flow: `npm publish` creates the package/staged version, then the
+  release must be approved (npmjs.com or `npm stage approve`) before it is live.
+- README.md is the npm package page. Keep maintainer-only notes out of it —
+  if a section wouldn't make sense to a stranger installing the package, it
+  belongs here in AGENTS.md, not in the README.

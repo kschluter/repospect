@@ -38,9 +38,3 @@ npm test
 
 Zero runtime dependencies. Requires Node >= 18.
 
-## Publishing
-
-Not published yet. The name is free: `registry.npmjs.org/repospect` answered 404
-(no such package) when checked on 2026-12-02, so `repospect` — name and binary
-alike — is available. Re-check before publishing, since that is a point-in-time
-fact.

@@ -1,7 +1,7 @@
 import { escapeHtml } from './markdown.js';
 import { renderMarkdown } from './markdown.js';
 
-const TOOL_VERSION = '0.1.0';
+const TOOL_VERSION = '0.1.1';
 const MAX_EMBEDDED_FILES = 5000;
 
 function fmtBytes(n) {
